@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scene 01 — The Moon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background-color: #020307; color: #d8dfe8;
+      -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; background-color: #020307; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; }
+
+    #start-text {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 300;
+      font-size: clamp(1.1rem, 2vw, 1.55rem); letter-spacing: 0.28em;
+      color: rgba(235, 240, 250, 0.9); text-shadow: 0 0 24px rgba(185, 208, 245, 0.35);
+      white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; z-index: 12;
+    }
+    #start-text.breathing { animation: lunarBreathe 4.2s ease-in-out infinite; }
+
+    #instruction-text {
+      position: fixed; left: 50%; top: 73%; transform: translate(-50%, -50%);
+      font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 300;
+      font-size: clamp(0.95rem, 1.55vw, 1.28rem); letter-spacing: 0.24em;
+      color: rgba(226, 232, 242, 0.88); text-shadow: 0 0 18px rgba(190, 208, 235, 0.28);
+      white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; z-index: 10;
+    }
+    #instruction-text.breathing { animation: lunarBreathe 4.6s ease-in-out infinite; }
+
+    #real-moon-title {
+      position: fixed; left: 50%; bottom: 15.5%; transform: translate(-50%, 10px);
+      font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-style: italic;
+      font-size: clamp(1.55rem, 3.1vw, 2.6rem); letter-spacing: 0.12em;
+      color: rgba(255, 252, 255, 0.99);
+      text-shadow: 0 3px 14px rgba(0,0,0,0.95), 0 0 34px rgba(0,0,0,0.88), 0 0 28px rgba(255, 210, 230, 0.45);
+      text-align: center; padding: 0 1.2rem; max-width: 94vw;
+      pointer-events: none; opacity: 0; visibility: hidden; z-index: 12;
+    }
+
+    #color-prompt-text {
+      position: fixed; left: 50%; bottom: 7.5%; transform: translate(-50%, 10px);
+      font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 300; font-style: italic;
+      font-size: clamp(1.02rem, 1.75vw, 1.42rem); letter-spacing: 0.15em; color: rgba(245, 247, 255, 0.95);
+      text-shadow: 0 2px 10px rgba(0,0,0,0.95), 0 0 28px rgba(0,0,0,0.85), 0 0 22px rgba(255, 205, 225, 0.35);
+      text-align: center; padding: 0 1rem; max-width: 92vw;
+      pointer-events: none; opacity: 0; visibility: hidden; z-index: 11;
+    }
+    #color-prompt-text.breathing { animation: promptFloat 4s ease-in-out infinite; }
+
+    #sound-toggle {
+      position: fixed; top: 18px; right: 20px; z-index: 25;
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid rgba(220, 230, 250, 0.22);
+      background: rgba(10, 14, 24, 0.45);
+      color: rgba(230, 238, 252, 0.8);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0; pointer-events: none;
+      transition: border-color 0.3s, background 0.3s, color 0.3s, transform 0.25s;
+    }
+    #sound-toggle.visible { opacity: 1; pointer-events: auto; }
+    #sound-toggle:hover {
+      border-color: rgba(230, 240, 255, 0.55);
+      background: rgba(22, 28, 46, 0.65);
+      color: #fff; transform: scale(1.06);
+    }
+    #sound-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    .ripple-ring {
+      position: fixed; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 9;
+      width: 160px; height: 160px; will-change: transform, opacity;
+      border: 1.5px solid rgba(215, 230, 255, 0.72);
+      box-shadow: 0 0 22px rgba(175, 205, 255, 0.32), inset 0 0 16px rgba(175, 205, 255, 0.2);
+    }
+    .ripple-ring.cute {
+      border-color: rgba(255, 210, 230, 0.78);
+      box-shadow: 0 0 24px rgba(255, 185, 215, 0.4), inset 0 0 16px rgba(255, 205, 230, 0.25);
+    }
+    .hover-sparkle {
+      position: fixed; pointer-events: none; z-index: 10;
+      transform: translate(-50%, -50%);
+      color: #ffe3f0;
+      text-shadow: 0 0 8px rgba(255, 190, 220, 0.9);
+      font-size: 12px; line-height: 1; will-change: transform, opacity;
+    }
+
+    #fade-curtain {
+      position: fixed; inset: 0; background: #020307; opacity: 0;
+      pointer-events: none; z-index: 30;
+    }
+
+    @keyframes lunarBreathe {
+      0%, 100% { opacity: 0.74; transform: translate(-50%, -50%) translateY(0); }
+      50% { opacity: 1; transform: translate(-50%, -50%) translateY(-3px); }
+    }
+    @keyframes promptFloat {
+      0%, 100% { opacity: 0.84; transform: translate(-50%, 0px); }
+      50% { opacity: 1; transform: translate(-50%, -4px); }
+    }
+    #fallback-message {
+      display: none; position: fixed; inset: 0; align-items: center; justify-content: center; text-align: center;
+      padding: 2rem; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.15rem; letter-spacing: 0.12em;
+      color: rgba(216, 223, 232, 0.75); background-color: #020307; z-index: 20;
+    }
+  
+    /* readable coloured text */
+    #start-text, #instruction-text, #color-prompt-text, #real-moon-title {
+      font-weight: 600; white-space: normal; width: max-content; max-width: 92vw; text-align: center;
+    }
+    #start-text, #instruction-text { color: #ffd58a; text-shadow: 0 2px 8px #000, 0 0 18px rgba(255,180,70,0.65); }
+    #color-prompt-text { color: #ffc2dc; text-shadow: 0 2px 8px #000, 0 0 6px #000, 0 0 20px rgba(255,100,170,0.75); }
+    #real-moon-title { color: #ffe0a3; text-shadow: 0 2px 10px #000, 0 0 8px #000, 0 0 24px rgba(255,175,70,0.7); }
+    #color-prompt-text, #real-moon-title { background: rgba(6,6,14,0.68); border-radius: 999px; padding: 0.35em 1.1em; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="start-text" aria-live="polite">Click anywhere to start</div>
+  <div id="instruction-text" aria-live="polite">Touch the moon</div>
+  <div id="real-moon-title" aria-live="polite">Yea this is the Real Moon Noww</div>
+  <div id="color-prompt-text" aria-live="polite"></div>
+
+  <button id="sound-toggle" aria-label="Toggle sound" title="Mute / Unmute">
+    <svg id="icon-sound-on" viewBox="0 0 24 24">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="icon-sound-off" viewBox="0 0 24 24" style="display:none;">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <div id="fade-curtain"></div>
+  <div id="fallback-message">Unable to initialize WebGL. Please use a modern browser with hardware acceleration enabled.</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================= USER CONFIG ======================= */
+      const PHOTO_CONFIG = {
+        imagePath: 'assets/gallery/photo1.png',
+        artistPromptText: 'Click to color it because you are an artist',
+        realMoonTitleText: 'Yea this is the Real Moon Noww',
+        nextPagePromptText: 'Click anywhere to get into next page',
+        nextPageUrl: 'scene02.html',
+        focusX: 0.5,
+        focusY: 0.40,
+        depth: 0.4
+      };
+
+      const MOON_CONFIG = {
+        // Real NASA/LRO lunar surface texture (auto-falls back to procedural if offline)
+        realTextureUrl: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/moon_1024.jpg'
+      };
+
+      const AUDIO_CONFIG = {
+        bgmPath: 'assets/audio/song1.mp3', // Place your song1.mp3 inside assets/audio/
+        bgmVolume: 0.05,                   // Soft, subtle background music level
+        sfxVolume: 0.1                    // Calm ambient sound effects level
+      };
+
+      /* ======================= CALM AUDIO ENGINE ======================= */
+      const AudioEngine = (function () {
+        let ctx = null;
+        let masterGain = null;
+        let reverbNode = null;
+        let bgmAudio = null;
+        let bgmStarted = false;
+        let muted = false;
+        let lastHoverSound = 0;
+
+        // Soft pentatonic frequencies (C major / A minor dreamy palette)
+        const CALM_NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+        let noteIdx = 0;
+
+        function createReverbImpulse(audioCtx, duration, decay) {
+          const rate = audioCtx.sampleRate;
+          const length = Math.floor(rate * duration);
+          const impulse = audioCtx.createBuffer(2, length, rate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              const env = Math.pow(1 - i / length, decay);
+              data[i] = (Math.random() * 2 - 1) * env * 0.55;
+            }
+          }
+          return impulse;
+        }
+
+        function init() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              ctx = new AC();
+              masterGain = ctx.createGain();
+              masterGain.gain.value = muted ? 0 : AUDIO_CONFIG.sfxVolume;
+
+              // Warm low-pass on master so SFX always stay silky & calm
+              const warmth = ctx.createBiquadFilter();
+              warmth.type = 'lowpass';
+              warmth.frequency.value = 3400;
+
+              reverbNode = ctx.createConvolver();
+              reverbNode.buffer = createReverbImpulse(ctx, 2.8, 2.6);
+
+              const reverbGain = ctx.createGain();
+              reverbGain.gain.value = 0.42;
+
+              masterGain.connect(warmth);
+              warmth.connect(ctx.destination);
+              warmth.connect(reverbNode);
+              reverbNode.connect(reverbGain);
+              reverbGain.connect(ctx.destination);
+            }
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          startBGM();
+        }
+function startBGM() {
+  if (bgmStarted) return;
+  bgmStarted = true;
+  try {
+    bgmAudio = new Audio(AUDIO_CONFIG.bgmPath);
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0;
+    bgmAudio.preload = 'auto';
+
+    const seekToStart = () => {
+      try {
+        if (bgmAudio.duration && bgmAudio.duration > 20) {
+          bgmAudio.currentTime = 20;
+        } else {
+          bgmAudio.currentTime = 20;
+        }
+      } catch (e) {}
+    };
+
+    bgmAudio.addEventListener('loadedmetadata', seekToStart, { once: true });
+
+    const playPromise = bgmAudio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(() => {
+        seekToStart();
+        if (!muted) {
+          gsap.to(bgmAudio, { volume: AUDIO_CONFIG.bgmVolume, duration: 3.6, ease: 'power1.inOut' });
+        }
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+        function playTone(freq, startOffset, duration, peakGain, type = 'sine', slideTo = null) {
+          if (!ctx || muted) return;
+          const now = ctx.currentTime + startOffset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.08, duration * 0.25));
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        }
+
+        function playAirSwell(startOffset, duration, peakGain, filterFreqStart, filterFreqEnd) {
+          if (!ctx || muted) return;
+          const now = ctx.currentTime + startOffset;
+          const bufLen = Math.floor(ctx.sampleRate * duration);
+          const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < bufLen; i++) {
+            const white = Math.random() * 2 - 1;
+            d[i] = (last + 0.04 * white) / 1.04; // soft pink/brown noise
+            last = d[i];
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.Q.value = 1.6;
+          filter.frequency.setValueAtTime(filterFreqStart, now);
+          filter.frequency.exponentialRampToValueAtTime(filterFreqEnd, now + duration);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peakGain, now + duration * 0.42);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          src.start(now);
+        }
+
+        // 1. Click to start -> warm celestial bloom
+        function playStartBloom() {
+          init();
+          playTone(130.81, 0.0, 4.2, 0.14, 'sine');       // Deep C3 warm pad
+          playTone(261.63, 0.05, 3.4, 0.11, 'sine');      // C4
+          playTone(392.00, 0.22, 3.2, 0.09, 'triangle');  // G4
+          playTone(523.25, 0.45, 3.0, 0.07, 'sine');      // C5
+          playAirSwell(0.1, 3.8, 0.16, 260, 920);
+        }
+
+        // 2. Moon fully formed -> soft lunar harmonic
+        function playMoonReady() {
+          playTone(329.63, 0.0, 2.4, 0.06, 'sine');
+          playTone(493.88, 0.18, 2.6, 0.05, 'sine');
+        }
+
+        // 3. Hovering moon -> ultra-gentle crystalline breath
+        function playMoonHover() {
+          const now = performance.now();
+          if (now - lastHoverSound < 900) return;
+          lastHoverSound = now;
+          playTone(659.25, 0, 1.1, 0.032, 'sine', 668);
+        }
+
+        // 4. Touching the moon -> deep singing-bowl resonance + stardust scatter
+        function playMoonDisintegrate() {
+          playTone(110.00, 0.0, 4.5, 0.16, 'sine', 98.0); // Deep calm bowl
+          playTone(220.00, 0.02, 3.6, 0.10, 'sine');
+          playTone(329.63, 0.12, 3.0, 0.08, 'triangle');
+          playAirSwell(0.15, 4.2, 0.22, 420, 1450);       // Stardust wind
+          // Soft cascading chimes as dust drifts
+          const cascade = [523.25, 659.25, 587.33, 783.99, 659.25, 440.0];
+          cascade.forEach((f, idx) => {
+            playTone(f, 0.55 + idx * 0.28, 1.8, 0.042, 'sine');
+          });
+        }
+
+        // 5. Portrait settled -> gentle warm chord
+        function playPortraitReady() {
+          playTone(261.63, 0.0, 3.0, 0.07, 'sine');
+          playTone(329.63, 0.12, 3.0, 0.065, 'sine');
+          playTone(392.00, 0.26, 3.0, 0.06, 'sine');
+          playTone(587.33, 0.42, 3.2, 0.05, 'sine');
+        }
+
+        // 6. Artist color reveal -> dreamy harp/celesta wash
+        function playColorReveal() {
+          const arp = [261.63, 329.63, 392.00, 493.88, 523.25, 659.25, 783.99, 987.77];
+          arp.forEach((f, i) => {
+            playTone(f, i * 0.24, 2.6, 0.055, 'sine');
+          });
+          playAirSwell(0.2, 4.4, 0.14, 340, 1600);
+        }
+
+        // 7. Gentle water-drop chime on any click ripple
+        function playRippleChime() {
+          if (!ctx || muted) return;
+          const f = CALM_NOTES[noteIdx++ % CALM_NOTES.length];
+          playTone(f, 0, 1.35, 0.045, 'sine', f * 1.006);
+        }
+
+        // 8. Fade out into next page
+        function playTransitionOut() {
+          playTone(392.00, 0.0, 1.6, 0.06, 'sine', 261.63);
+          playAirSwell(0.0, 1.3, 0.12, 700, 220);
+          if (bgmAudio) {
+            gsap.to(bgmAudio, { volume: 0, duration: 1.15, ease: 'power2.out' });
+          }
+        }
+
+        function toggleMute() {
+          muted = !muted;
+          if (masterGain && ctx) {
+            masterGain.gain.setTargetAtTime(muted ? 0 : AUDIO_CONFIG.sfxVolume, ctx.currentTime, 0.08);
+          }
+          if (bgmAudio) {
+            gsap.killTweensOf(bgmAudio);
+            gsap.to(bgmAudio, { volume: muted ? 0 : AUDIO_CONFIG.bgmVolume, duration: 0.4 });
+          }
+          return muted;
+        }
+
+        return {
+          init, playStartBloom, playMoonReady, playMoonHover,
+          playMoonDisintegrate, playPortraitReady, playColorReveal,
+          playRippleChime, playTransitionOut, toggleMute
+        };
+      })();
+
+      /* ======================= PRNG + NOISE ======================= */
+      function createPRNG(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const perm = new Uint8Array(512);
+      (function () {
+        const r = createPRNG(20261203), p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) p[i] = i;
+        for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+        for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+      })();
+      const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+      function smoothstep(e0, e1, x) { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+      function hash3(x, y, z) { return perm[(perm[(perm[x & 255] + (y & 255)) & 255] + (z & 255)) & 255] / 255; }
+      function noise3D(x, y, z) {
+        const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+        const fx = x - X, fy = y - Y, fz = z - Z, u = fade(fx), v = fade(fy), w = fade(fz);
+        const a = lerp(lerp(hash3(X, Y, Z), hash3(X + 1, Y, Z), u), lerp(hash3(X, Y + 1, Z), hash3(X + 1, Y + 1, Z), u), v);
+        const b = lerp(lerp(hash3(X, Y, Z + 1), hash3(X + 1, Y, Z + 1), u), lerp(hash3(X, Y + 1, Z + 1), hash3(X + 1, Y + 1, Z + 1), u), v);
+        return lerp(a, b, w) * 2 - 1;
+      }
+      function fbm3D(x, y, z, o) {
+        let v = 0, a = 0.5, f = 1;
+        for (let i = 0; i < o; i++) { v += a * noise3D(x * f, y * f, z * f); f *= 2.07; a *= 0.5; }
+        return v;
+      }
+
+      /* ======================= REALISTIC LUNAR MAP GENERATOR (FALLBACK) ======================= */
+      function ll(lat, lon) { const c = Math.cos(lat); return { x: c * Math.sin(lon), y: Math.sin(lat), z: c * Math.cos(lon) }; }
+
+      const MARIA = [
+        { lat: 0.22, lon: -0.78, radius: 0.44, depth: 0.76, sx: 1.0, sy: 1.35 },
+        { lat: -0.05, lon: -0.62, radius: 0.36, depth: 0.68, sx: 1.1, sy: 1.1 },
+        { lat: 0.54, lon: -0.30, radius: 0.36, depth: 0.84, sx: 1.05, sy: 0.96, rim: true },
+        { lat: 0.46, lon: 0.30, radius: 0.26, depth: 0.85, sx: 1.0, sy: 0.95 },
+        { lat: 0.14, lon: 0.50, radius: 0.29, depth: 0.88, sx: 1.15, sy: 0.92 },
+        { lat: -0.14, lon: 0.80, radius: 0.23, depth: 0.74, sx: 0.92, sy: 1.15 },
+        { lat: -0.26, lon: 0.56, radius: 0.17, depth: 0.78, sx: 1.0, sy: 1.0 },
+        { lat: 0.29, lon: 0.98, radius: 0.17, depth: 0.92, sx: 0.85, sy: 1.12 },
+        { lat: -0.34, lon: -0.26, radius: 0.24, depth: 0.70, sx: 1.15, sy: 0.88 },
+        { lat: -0.40, lon: -0.64, radius: 0.16, depth: 0.80, sx: 1.0, sy: 1.0 },
+        { lat: 0.20, lon: 0.06, radius: 0.14, depth: 0.60, sx: 1.2, sy: 0.8 },
+        { lat: 0.94, lon: -0.04, radius: 0.22, depth: 0.58, sx: 1.9, sy: 0.48 }
+      ].map(m => Object.assign(m, { c: ll(m.lat, m.lon) }));
+
+      const NAMED = [
+        { lat: -0.73, lon: -0.19, radius: 0.072, depth: 0.92, rimBoost: 0.52, rays: 7, rayLength: 1.05, rayIntensity: 0.50 },
+        { lat: 0.17, lon: -0.35, radius: 0.078, depth: 0.86, rimBoost: 0.48, rays: 6, rayLength: 0.52, rayIntensity: 0.42 },
+        { lat: 0.14, lon: -0.64, radius: 0.050, depth: 0.70, rimBoost: 0.40, rays: 5, rayLength: 0.32, rayIntensity: 0.34 },
+        { lat: 0.40, lon: -0.79, radius: 0.042, depth: 0.60, rimBoost: 0.62, rays: 4, rayLength: 0.25, rayIntensity: 0.42 },
+        { lat: 0.86, lon: -0.16, radius: 0.062, depth: 0.65, rimBoost: 0.35, darkFloor: true },
+        { lat: -0.98, lon: -0.24, radius: 0.125, depth: 0.70, rimBoost: 0.28 },
+        { lat: -0.09, lon: -1.14, radius: 0.088, depth: 0.75, rimBoost: 0.22, darkFloor: true },
+        { lat: -0.15, lon: 1.05, radius: 0.065, depth: 0.72, rimBoost: 0.34 },
+        { lat: -0.44, lon: 1.02, radius: 0.075, depth: 0.72, rimBoost: 0.32 },
+        { lat: -0.06, lon: 0.42, radius: 0.058, depth: 0.72, rimBoost: 0.32 },
+        { lat: 0.24, lon: -0.19, radius: 0.046, depth: 0.65, rimBoost: 0.36 },
+        { lat: 0.52, lon: -0.07, radius: 0.044, depth: 0.62, rimBoost: 0.32, darkFloor: true },
+        { lat: -0.16, lon: -0.03, radius: 0.058, depth: 0.60, rimBoost: 0.28 },
+        { lat: -0.60, lon: -0.38, radius: 0.060, depth: 0.62, rimBoost: 0.30 },
+        { lat: 0.62, lon: 0.62, radius: 0.040, depth: 0.58, rimBoost: 0.30 }
+      ].map(c => Object.assign(c, { c: ll(c.lat, c.lon) }));
+
+      let lunarMap = null;
+      function generateLunarTextures() {
+        const W = 768, H = 384;
+        const heightBuf = new Float32Array(W * H);
+        const albedoBuf = new Float32Array(W * H);
+        const mareBuf = new Float32Array(W * H);
+
+        for (let y = 0; y < H; y++) {
+          const lat = (0.5 - (y + 0.5) / H) * Math.PI;
+          const cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+          for (let x = 0; x < W; x++) {
+            const lon = ((x + 0.5) / W - 0.5) * Math.PI * 2;
+            const nx = cosLat * Math.sin(lon), ny = sinLat, nz = cosLat * Math.cos(lon);
+
+            const w0 = fbm3D(nx * 2.4 + 3.1, ny * 2.4 - 1.7, nz * 2.4 + 0.8, 3) * 0.18;
+            const w1 = fbm3D(nx * 2.4 - 2.3, ny * 2.4 + 4.1, nz * 2.4 - 1.2, 3) * 0.18;
+            const w2 = fbm3D(nx * 2.4 + 1.4, ny * 2.4 + 2.2, nz * 2.4 - 3.5, 3) * 0.18;
+            const base = fbm3D(nx * 3.8 + w0, ny * 3.8 + w1, nz * 3.8 + w2, 4);
+            const fine = fbm3D(nx * 18, ny * 18, nz * 18, 3);
+            const grain = noise3D(nx * 56, ny * 56, nz * 56);
+
+            let h = base * 0.24 + fine * 0.085 + grain * 0.025;
+            let mare = 0, ring = 0;
+            for (let i = 0; i < MARIA.length; i++) {
+              const m = MARIA[i];
+              const dx = (nx - m.c.x + w0 * 0.42) / m.sx;
+              const dy = (ny - m.c.y + w1 * 0.42) / m.sy;
+              const dz = nz - m.c.z + w2 * 0.42;
+              const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+              if (d < m.radius * 1.45) {
+                const nd = d / m.radius;
+                const b = (1 - smoothstep(0.50, 1.08, nd)) * m.depth;
+                if (b > mare) mare = b;
+                if (m.rim && nd > 0.88 && nd < 1.32) {
+                  ring = Math.max(ring, Math.sin(((nd - 0.88) / 0.44) * Math.PI) * 0.34 * (0.65 + 0.35 * base));
+                }
+              }
+            }
+            h = h * (1 - mare * 0.58) - mare * 0.24 + ring;
+            let alb = 0.81 + base * 0.11 + fine * 0.09 + grain * 0.04;
+            alb = lerp(alb, 0.36 + fine * 0.07 + grain * 0.035, clamp(mare * 1.12, 0, 0.95));
+            alb += ring * 0.34;
+
+            const idx = y * W + x;
+            heightBuf[idx] = h;
+            albedoBuf[idx] = alb;
+            mareBuf[idx] = mare;
+          }
+        }
+
+        function stampCrater(cx, cy, cz, radius, depth, rimBoost, darkFloor, rays, rayLength, rayIntensity, seedIdx) {
+          const cLat = Math.asin(clamp(cy, -1, 1));
+          const cLon = Math.atan2(cx, cz);
+          const maxAng = Math.min(Math.PI, (rays ? Math.max(rayLength, radius * 1.5) : radius * 1.45) * 1.12);
+          const minY = Math.max(0, Math.floor((0.5 - (cLat + maxAng) / Math.PI) * H));
+          const maxY = Math.min(H - 1, Math.ceil((0.5 - (cLat - maxAng) / Math.PI) * H));
+
+          const cosMinLat = Math.max(0.12, Math.cos(Math.min(Math.PI * 0.49, Math.abs(cLat) + maxAng)));
+          const lonSpan = Math.min(Math.PI, maxAng / cosMinLat);
+          const fullWrap = lonSpan >= Math.PI * 0.98;
+          const xStart = fullWrap ? 0 : Math.floor(((cLon - lonSpan) / (Math.PI * 2) + 0.5) * W);
+          const xEnd = fullWrap ? W - 1 : Math.ceil(((cLon + lonSpan) / (Math.PI * 2) + 0.5) * W);
+
+          for (let y = minY; y <= maxY; y++) {
+            const lat = (0.5 - (y + 0.5) / H) * Math.PI;
+            const cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+            for (let gx = xStart; gx <= xEnd; gx++) {
+              const x = ((gx % W) + W) % W;
+              const lon = ((x + 0.5) / W - 0.5) * Math.PI * 2;
+              const nx = cosLat * Math.sin(lon), ny = sinLat, nz = cosLat * Math.cos(lon);
+              const dx = nx - cx, dy = ny - cy, dz = nz - cz;
+              const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+              const idx = y * W + x;
+
+              if (rays && d < rayLength && d > radius * 0.72) {
+                const a = Math.atan2(dy, dx);
+                const r1 = Math.pow(Math.max(0, Math.cos(a * rays + seedIdx * 1.3 + heightBuf[idx] * 2.6)), 6);
+                const r2 = Math.pow(Math.max(0, Math.sin(a * (rays + 3) - 0.7)), 8);
+                albedoBuf[idx] += (r1 * 0.72 + r2 * 0.42) * (1 - smoothstep(radius * 0.8, rayLength, d)) * rayIntensity;
+              }
+              if (d < radius * 1.42) {
+                const r = d / radius;
+                if (r < 0.78) {
+                  const bowl = 1 - (r / 0.78) * (r / 0.78);
+                  heightBuf[idx] -= bowl * 0.30 * depth;
+                  if (darkFloor) albedoBuf[idx] = lerp(albedoBuf[idx], 0.24, 0.78 * bowl);
+                  else albedoBuf[idx] -= bowl * 0.13;
+                  if (r < 0.17 && !darkFloor && radius > 0.042) {
+                    const pk = 1 - r / 0.17;
+                    heightBuf[idx] += pk * 0.11 * depth;
+                    albedoBuf[idx] += pk * 0.14;
+                  }
+                } else if (r < 1.14) {
+                  const rim = Math.sin(((r - 0.78) / 0.36) * Math.PI);
+                  heightBuf[idx] += rim * 0.17 * depth;
+                  albedoBuf[idx] += rim * rimBoost;
+                } else {
+                  const sk = 1 - smoothstep(1.14, 1.42, r);
+                  heightBuf[idx] += sk * 0.04 * depth;
+                  albedoBuf[idx] += sk * rimBoost * 0.40;
+                }
+              }
+            }
+          }
+        }
+
+        const rand = createPRNG(984217);
+        for (let i = 0; i < 700; i++) {
+          const u = rand() * 2 - 1, th = rand() * Math.PI * 2, rr = Math.sqrt(Math.max(0, 1 - u * u));
+          const rad = 0.008 + Math.pow(rand(), 3.4) * 0.105;
+          stampCrater(rr * Math.cos(th), u, rr * Math.sin(th), rad, 0.28 + rand() * 0.48, 0.14 + rand() * 0.26, false, 0, 0, 0, i);
+        }
+        for (let i = 0; i < NAMED.length; i++) {
+          const c = NAMED[i];
+          stampCrater(c.c.x, c.c.y, c.c.z, c.radius, c.depth, c.rimBoost, !!c.darkFloor, c.rays || 0, c.rayLength || 0, c.rayIntensity || 0, i);
+        }
+
+        const albCanvas = document.createElement('canvas');
+        albCanvas.width = W; albCanvas.height = H;
+        const albCtx = albCanvas.getContext('2d');
+        const albImg = albCtx.createImageData(W, H);
+
+        const normCanvas = document.createElement('canvas');
+        normCanvas.width = W; normCanvas.height = H;
+        const normCtx = normCanvas.getContext('2d');
+        const normImg = normCtx.createImageData(W, H);
+
+        for (let y = 0; y < H; y++) {
+          const ym = Math.max(0, y - 1), yp = Math.min(H - 1, y + 1);
+          for (let x = 0; x < W; x++) {
+            const xm = (x - 1 + W) % W, xp = (x + 1) % W;
+            const idx = y * W + x, o = idx * 4;
+
+            const alb = clamp(albedoBuf[idx], 0.12, 1.08);
+            const cool = clamp(mareBuf[idx], 0, 1);
+            albImg.data[o] = clamp(Math.round(alb * (0.985 - cool * 0.095) * 255), 0, 255);
+            albImg.data[o + 1] = clamp(Math.round(alb * (0.972 - cool * 0.032) * 255), 0, 255);
+            albImg.data[o + 2] = clamp(Math.round(alb * (0.935 + cool * 0.075) * 255), 0, 255);
+            albImg.data[o + 3] = 255;
+
+            const dX = (heightBuf[y * W + xp] - heightBuf[y * W + xm]) * 6.5;
+            const dY = (heightBuf[yp * W + x] - heightBuf[ym * W + x]) * 6.5;
+            let nx = -dX, ny = dY, nz = 1.0;
+            const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+            normImg.data[o] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+            normImg.data[o + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+            normImg.data[o + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+            normImg.data[o + 3] = 255;
+          }
+        }
+        albCtx.putImageData(albImg, 0, 0);
+        normCtx.putImageData(normImg, 0, 0);
+
+        const albedoTex = new THREE.CanvasTexture(albCanvas);
+        albedoTex.wrapS = THREE.RepeatWrapping;
+        albedoTex.wrapT = THREE.ClampToEdgeWrapping;
+        albedoTex.anisotropy = 4;
+
+        const normalTex = new THREE.CanvasTexture(normCanvas);
+        normalTex.wrapS = THREE.RepeatWrapping;
+        normalTex.wrapT = THREE.ClampToEdgeWrapping;
+        normalTex.anisotropy = 4;
+
+        return { W, H, heightBuf, albedoBuf, mareBuf, albedoTex, normalTex };
+      }
+
+      /* ======================= REAL NASA MOON ======================= */
+      function makeTexture(cv) {
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = THREE.RepeatWrapping;
+        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return t;
+      }
+
+      function mapFromImage(img) {
+        const W = 1024, H = 512;
+        const alb = document.createElement('canvas'); alb.width = W; alb.height = H;
+        const actx = alb.getContext('2d', { willReadFrequently: true });
+        actx.drawImage(img, 0, 0, W, H);
+        const src = actx.getImageData(0, 0, W, H).data;
+
+        const heightBuf = new Float32Array(W * H), albedoBuf = new Float32Array(W * H), mareBuf = new Float32Array(W * H);
+        for (let i = 0; i < W * H; i++) {
+          const o = i * 4;
+          const g = (src[o] * 0.299 + src[o + 1] * 0.587 + src[o + 2] * 0.114) / 255;
+          albedoBuf[i] = g * 1.15;
+          heightBuf[i] = (g - 0.5) * 0.4;
+          mareBuf[i] = clamp((0.45 - g) * 1.6, 0, 1);
+        }
+
+        const nrm = document.createElement('canvas'); nrm.width = W; nrm.height = H;
+        const nctx = nrm.getContext('2d');
+        const out = nctx.createImageData(W, H);
+        for (let y = 0; y < H; y++) {
+          const row = y * W, up = Math.max(0, y - 1) * W, dn = Math.min(H - 1, y + 1) * W;
+          for (let x = 0; x < W; x++) {
+            const nx = -(albedoBuf[row + (x + 1) % W] - albedoBuf[row + (x + W - 1) % W]) * 4.0;
+            const ny = (albedoBuf[dn + x] - albedoBuf[up + x]) * 4.0;
+            const inv = 1 / Math.sqrt(nx * nx + ny * ny + 1), o = (row + x) * 4;
+            out.data[o] = (nx * inv * 0.5 + 0.5) * 255;
+            out.data[o + 1] = (ny * inv * 0.5 + 0.5) * 255;
+            out.data[o + 2] = (inv * 0.5 + 0.5) * 255;
+            out.data[o + 3] = 255;
+          }
+        }
+        nctx.putImageData(out, 0, 0);
+        return { W, H, heightBuf, albedoBuf, mareBuf, albedoTex: makeTexture(alb), normalTex: makeTexture(nrm) };
+      }
+
+      function loadLunarMap(done) {
+        let finished = false;
+        const finish = img => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          let map = null;
+          if (img) { try { map = mapFromImage(img); } catch (e) { console.info('Moon photo unusable:', e); } }
+          done(map || generateLunarTextures());
+        };
+        const timer = setTimeout(() => finish(null), 5000);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => finish(img);
+        img.onerror = () => finish(null);
+        img.src = MOON_CONFIG.realTextureUrl;
+      }
+
+      function sampleFromMap(nx, ny, nz) {
+        const lat = Math.asin(clamp(ny, -1, 1));
+        const lon = Math.atan2(nx, nz);
+        const u = clamp(lon / (Math.PI * 2) + 0.5, 0, 0.9999);
+        const v = clamp(0.5 - lat / Math.PI, 0, 0.9999);
+        const x = Math.floor(u * lunarMap.W);
+        const y = Math.floor(v * lunarMap.H);
+        const idx = y * lunarMap.W + x;
+        return {
+          height: lunarMap.heightBuf[idx],
+          albedo: clamp(lunarMap.albedoBuf[idx], 0.14, 1.06),
+          mare: clamp(lunarMap.mareBuf[idx], 0, 1)
+        };
+      }
+
+      /* ======================= SHADERS ======================= */
+      const realMoonVS = /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vLocalPos;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vLocalPos = position;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          vNormalView = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }
+      `;
+
+      const realMoonFS = /* glsl */ `
+        uniform sampler2D uAlbedoMap;
+        uniform sampler2D uNormalMap;
+        uniform float uOpacity;
+        uniform float uDissolve;
+        uniform float uMoonRadius;
+        uniform float uHoverGlow;
+                uniform vec3 uDissolveOrigin;
+        uniform vec3 uLightDir;
+
+        varying vec2 vUv;
+        varying vec3 vLocalPos;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float vnoise(vec3 x) {
+          vec3 i = floor(x), f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i), hash31(i + vec3(1,0,0)), f.x), mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x), mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        void main() {
+          if (uOpacity <= 0.002) discard;
+
+          float dist = length(vLocalPos - uDissolveOrigin) / (uMoonRadius * 2.05);
+          float n = vnoise(vLocalPos * 4.5) * 0.22 + vnoise(vLocalPos * 12.0) * 0.08;
+          float cut = uDissolve * 1.42 - (dist + n);
+          if (uDissolve > 0.001 && cut > 0.0) discard;
+          float crackGlow = (uDissolve > 0.001) ? smoothstep(-0.14, 0.0, cut) * (1.0 - smoothstep(0.0, 0.02, cut)) : 0.0;
+
+          vec2 mapUv = vec2(fract(vUv.x + 0.25), vUv.y);
+          vec3 albedo = texture2D(uAlbedoMap, mapUv).rgb;
+          vec3 mapN = texture2D(uNormalMap, mapUv).rgb * 2.0 - 1.0;
+
+          // Subtle contrast enhancement for crisp craters & dark basalt maria
+          albedo = pow(albedo, vec3(1.25)) * 1.28;
+
+          vec3 N = normalize(vNormalView);
+          vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+          vec3 T = normalize(cross(up, N));
+          vec3 B = cross(N, T);
+          vec3 bumpedN = normalize(N + (T * mapN.x + B * mapN.y) * 0.78);
+
+          vec3 V = normalize(vViewPos);
+          vec3 L = normalize(uLightDir);
+
+          float NdotL = max(dot(bumpedN, L), 0.0);
+          float NdotV = max(dot(N, V), 0.001);
+          float macroL = dot(N, L);
+
+          // Authentic Lommel-Seeliger lunar dust reflectance
+          float lommel = NdotL / (NdotL + NdotV * 0.58 + 0.12);
+          float terminator = smoothstep(-0.12, 0.24, macroL);
+          float earthshine = 0.022 * (1.0 - terminator);
+          float rim = pow(1.0 - NdotV, 3.8) * (0.04 + uHoverGlow * 0.26) * smoothstep(-0.22, 0.48, macroL);
+
+          vec3 lit = albedo * (lommel * 1.48 * terminator + earthshine);
+          lit *= vec3(1.02, 1.01, 0.985);
+          lit += vec3(0.75, 0.86, 1.0) * rim;
+          lit += vec3(0.85, 0.93, 1.0) * crackGlow * 1.4;
+
+          gl_FragColor = vec4(lit, uOpacity);
+        }
+      `;
+
+      const moonVS = /* glsl */ `
+        uniform float uTime, uFormation, uDetailReveal, uPulseProgress, uDisintegrateTime;
+        uniform float uMorphToPortrait, uColorReveal, uPixelRatio, uSizeScale, uMoonRadius, uPortraitPx, uPortraitR;
+        uniform float uRealMoonOpacity;
+        uniform vec3 uPulseOrigin, uClickOrigin;
+        uniform vec2 uHoverPos, uColorOrigin;
+        uniform float uHoverStrength;
+        uniform vec4 uRipples[3];
+
+        attribute vec3 aStartPos, aColor, aVelocity, aSeed, aTargetPos, aTargetColor;
+        attribute float aSize, aAlpha, aAppearDelay, aTargetAlpha;
+
+        varying vec3 vColor;
+        varying float vAlpha, vGlowBoost, vSoftness, vPortrait, vSparkle;
+
+        vec3 rotateY(vec3 p, float a) { float s = sin(a), c = cos(a); return vec3(p.x*c + p.z*s, p.y, -p.x*s + p.z*c); }
+        vec3 rotateZ(vec3 p, float a) { float s = sin(a), c = cos(a); return vec3(p.x*c - p.y*s, p.x*s + p.y*c, p.z); }
+
+        void main() {
+          float localForm = clamp((uFormation - aAppearDelay * 0.72) / max(0.001, 1.0 - aAppearDelay * 0.72), 0.0, 1.0);
+          float easeForm = 1.0 - pow(1.0 - localForm, 3.0);
+          float bloomArc = sin(localForm * 3.14159265);
+
+          vec3 burstOffset = aStartPos * (0.28 + bloomArc * 0.95);
+          float swirl = (1.0 - easeForm) * (1.8 + aSeed.x * 1.6) * (aSeed.y > 0.5 ? 1.0 : -1.0);
+          vec3 st = uClickOrigin + rotateZ(rotateY(burstOffset, swirl * 0.65), swirl * 0.35);
+          vec3 pos = mix(st, position, easeForm);
+
+          float introAlpha = smoothstep(0.0, 0.16, localForm) * smoothstep(0.0, 0.05, uFormation);
+
+          float dist = length(position - uPulseOrigin) / (uMoonRadius * 2.05);
+          float d1 = uPulseProgress - dist;
+          float d2 = uPulseProgress - 0.24 - dist;
+          float pulse = exp(-d1*d1*42.0) * smoothstep(-0.05, 0.08, uPulseProgress) * (1.0 - smoothstep(1.05, 1.45, uPulseProgress));
+          float pulse2 = exp(-d2*d2*72.0) * smoothstep(0.1, 0.3, uPulseProgress) * (1.0 - smoothstep(1.05, 1.45, uPulseProgress));
+          float waves = pulse + pulse2 * 0.65;
+          vec3 dir = normalize(position + vec3(0.0001));
+          pos += dir * (waves * 0.085 * uMoonRadius);
+
+          float detach = dist * 0.88 + aSeed.x * 0.75 + aSeed.z * 0.32;
+          float dt = max(0.0, uDisintegrateTime - detach);
+          float dissolve = smoothstep(0.0, 2.0, dt);
+          if (dt > 0.0) {
+            float ramp = smoothstep(0.0, 1.2, dt);
+            float damp = 0.22 + aSeed.y * 0.14;
+            float travel = (1.0 - exp(-damp * dt)) / damp;
+            float ph = dt * (0.48 + aSeed.z * 0.38) + aSeed.x * 12.56;
+            vec3 curl = vec3(
+              sin(ph + position.y*1.7) * cos(dt*0.30 + aSeed.y*6.28),
+              cos(ph*0.85 + position.x*1.6) * sin(dt*0.26 + aSeed.z*6.28),
+              sin(ph*0.72 + position.z*1.5) * 0.90);
+            float driftAmp = smoothstep(0.0, 2.4, dt) * (0.42 + aSeed.y * 0.68);
+            pos += aVelocity * travel * ramp + curl * driftAmp;
+          }
+
+          float radial = clamp(length(aTargetPos.xy) / uPortraitR, 0.0, 1.0);
+          float localMorph = clamp((uMorphToPortrait - radial * 0.24 - aSeed.y * 0.16) / 0.60, 0.0, 1.0);
+          float easeMorph = localMorph * localMorph * (3.0 - 2.0 * localMorph);
+          float inFlight = sin(easeMorph * 3.14159265);
+          if (easeMorph > 0.0) {
+            vec3 flight = vec3(
+              sin(aSeed.x*6.2831 + easeMorph*3.14)*0.65,
+              cos(aSeed.z*6.2831 + easeMorph*2.4)*0.55,
+              (aSeed.y - 0.45) * 1.15
+            ) * inFlight;
+            pos = rotateZ(pos, inFlight * 1.15 * (aSeed.x - 0.5));
+            vec3 breath = vec3(
+              sin(uTime*0.75 + aTargetPos.y*2.1 + aSeed.x*6.28),
+              cos(uTime*0.65 + aTargetPos.x*2.1 + aSeed.y*6.28),
+              0.0
+            ) * 0.0045 * easeMorph;
+            pos = mix(pos, aTargetPos + breath, easeMorph) + flight;
+          }
+
+          float hoverGlow = 0.0;
+          if (easeMorph > 0.0 && uHoverStrength > 0.001) {
+            vec2 hdv = aTargetPos.xy - uHoverPos;
+            float hd = length(hdv);
+            float hRad = uPortraitR * 0.16;
+            float hProx = exp(-(hd * hd) / max(0.001, hRad * hRad));
+            float hWave = sin(hd * 10.0 - uTime * 3.8) * 0.5 + 0.5;
+            pos.z += hProx * (0.045 + hWave * 0.025) * uHoverStrength * easeMorph;
+            hoverGlow = hProx * (0.65 + 0.35 * hWave) * uHoverStrength;
+          }
+
+          float ripGlow = 0.0;
+          if (easeMorph > 0.0) {
+            for (int k = 0; k < 3; k++) {
+              vec4 rp = uRipples[k];
+              float age = uTime - rp.z;
+              if (rp.w > 0.5 && age > 0.0 && age < 3.4) {
+                vec2 dv = aTargetPos.xy - rp.xy;
+                float d = length(dv);
+                float q = (d - age * 3.5) * 2.5;
+                float w = exp(-q * q) * (1.0 - age / 3.4);
+                pos.z += w * 0.18 * easeMorph;
+                pos.xy += dv / max(d, 0.001) * w * 0.02 * easeMorph;
+                ripGlow += w;
+              }
+            }
+          }
+
+          float twinkle = 0.92 + 0.08 * sin(uTime * (1.2 + aSeed.z * 1.6) + aSeed.x * 31.4);
+
+          vec3 introTint = vec3(0.80, 0.87, 0.98);
+          vec3 col = mix(introTint, aColor, uDetailReveal);
+          col = mix(col, vec3(0.95, 0.97, 1.0), waves * 0.72);
+          col = mix(col, max(col, vec3(0.68, 0.74, 0.86)), dissolve * 0.42);
+          col = mix(col, vec3(1.0, 0.93, 0.88), inFlight * 0.35);
+
+          float luma = dot(aTargetColor, vec3(0.299, 0.587, 0.114));
+          vec3 mono = vec3(luma * 0.93, luma * 0.96, luma * 1.03);
+          float colorDist = length(aTargetPos.xy - uColorOrigin) / max(0.001, uPortraitR * 1.85);
+          float paintNoise = aSeed.x * 0.16 + sin(aTargetPos.x * 2.2 + aTargetPos.y * 2.2) * 0.04;
+          float edge = clamp(colorDist * 0.78 + paintNoise, 0.0, 1.0);
+          float localColor = smoothstep(edge, edge + 0.24, uColorReveal * 1.28);
+          float paintFront = smoothstep(edge - 0.04, edge + 0.06, uColorReveal * 1.28) * (1.0 - localColor);
+          vec3 portrait = mix(mono, aTargetColor, localColor);
+          portrait += vec3(1.0, 0.85, 0.92) * paintFront * 0.42;
+
+          float sx = aTargetPos.x / (uPortraitR * 1.6) + 0.5 + aTargetPos.y / (uPortraitR * 3.2);
+          float sweep = exp(-pow((sx - (fract(uTime * 0.075) * 1.8 - 0.4)) * 7.0, 2.0));
+          portrait += sweep * 0.08 * easeMorph;
+
+          portrait += vec3(0.11, 0.09, 0.12) * hoverGlow * easeMorph;
+          portrait += vec3(0.14, 0.12, 0.16) * ripGlow * easeMorph;
+
+          col = mix(col, portrait, easeMorph);
+
+          vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+          gl_Position = projectionMatrix * mv;
+
+          float persp = uSizeScale / max(1.2, -mv.z);
+          float dsize = mix(1.0, 1.22 + aSeed.y * 0.45, dissolve);
+          float moonPx = aSize * (0.70 + 0.30 * easeForm) * (1.0 + waves * 0.55) * dsize * persp * uPixelRatio;
+          float portraitPx = uPortraitPx * uPixelRatio * mix(0.62, 1.18, pow(luma, 0.7))
+            * (1.0 + sweep * 0.08 + hoverGlow * 0.06 + ripGlow * 0.18 + paintFront * 0.25);
+          gl_PointSize = clamp(mix(moonPx, portraitPx, easeMorph), 1.0, 24.0 * uPixelRatio);
+
+          float settledMask = mix(1.0, 0.10, uRealMoonOpacity * (1.0 - dissolve) * (1.0 - waves));
+          float nearFade = smoothstep(0.6, 2.6, -mv.z);
+          float cloudAlpha = mix(aAlpha * settledMask, clamp(aAlpha * 0.82 + 0.18, 0.18, 0.85), dissolve);
+          float a = mix(cloudAlpha, aTargetAlpha, easeMorph);
+
+          vColor = col;
+          vAlpha = a * introAlpha * mix(twinkle, 1.0, easeMorph * 0.7) * nearFade;
+          vGlowBoost = waves * 0.75 + dissolve * 0.25 * (1.0 - easeMorph) + inFlight * 0.35;
+          vSoftness = mix(dissolve, 0.0, easeMorph);
+          vPortrait = easeMorph;
+          vSparkle = hoverGlow * easeMorph;
+        }
+      `;
+
+      const moonFS = /* glsl */ `
+        varying vec3 vColor;
+        varying float vAlpha, vGlowBoost, vSoftness, vPortrait, vSparkle;
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d2 = dot(uv, uv);
+          if (d2 > 0.25) discard;
+          float core = exp(-d2 * mix(15.5, 9.5, vSoftness));
+          float halo = exp(-d2 * 5.2) * (0.28 + vSoftness * 0.22);
+          float moonShape = (core * 0.82 + halo) * smoothstep(0.25, 0.08, d2);
+          float disc = 1.0 - smoothstep(0.58, 0.96, sqrt(d2) * 2.0);
+          float shape = mix(moonShape, disc, vPortrait);
+          vec3 col = vColor * (1.0 + vGlowBoost * 0.45 * (1.0 - vPortrait) + vSparkle * 0.25);
+          float alpha = shape * vAlpha;
+          if (alpha < 0.004) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      const haloVS = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+      const haloFS = /* glsl */ `
+        uniform float uOpacity, uPulse, uTime; varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0; float r = length(p);
+          float outer = exp(-max(0.0, r - 0.48) * 4.4) * smoothstep(1.0, 0.48, r);
+          float limb = exp(-pow((r - 0.50) * 6.8, 2.0)) * 0.36;
+          float shimmer = 0.95 + 0.05 * sin(uTime * 0.8 + atan(p.y, p.x) * 3.0);
+          float i = (outer * 1.02 + limb * 1.55) * shimmer * (1.0 + uPulse * 0.55);
+          float a = i * uOpacity; if (a < 0.002) discard;
+          gl_FragColor = vec4(vec3(0.80, 0.87, 0.98), a);
+        }
+      `;
+
+      const starVS = /* glsl */ `
+        uniform float uTime, uPixelRatio, uFade;
+        attribute float aSize, aPhase, aBrightness; attribute vec3 aTint;
+        varying float vAlpha; varying vec3 vTint;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(aSize * uPixelRatio, 1.0, 4.0 * uPixelRatio);
+          vAlpha = aBrightness * (0.76 + 0.24 * sin(uTime * (0.45 + fract(aPhase) * 0.55) + aPhase * 6.2831)) * uFade;
+          vTint = aTint;
+        }
+      `;
+      const starFS = /* glsl */ `
+        varying float vAlpha; varying vec3 vTint;
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5); float d2 = dot(uv, uv); if (d2 > 0.25) discard;
+          gl_FragColor = vec4(vTint, exp(-d2 * 18.0) * smoothstep(0.25, 0.05, d2) * vAlpha);
+        }
+      `;
+
+      /* ======================= STATE ======================= */
+      const container = document.getElementById('canvas-container');
+      const startTextEl = document.getElementById('start-text');
+      const instructionEl = document.getElementById('instruction-text');
+      const realMoonTitleEl = document.getElementById('real-moon-title');
+      const colorPromptEl = document.getElementById('color-prompt-text');
+      const soundToggleEl = document.getElementById('sound-toggle');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const fadeCurtainEl = document.getElementById('fade-curtain');
+      const fallbackEl = document.getElementById('fallback-message');
+
+      let renderer, scene, camera, moonGroup, moonGeometry, moonMaterial;
+      let realMoonMaterial, realMoonSphere, haloMesh, haloMaterial, hitSphere, starPoints, starMaterial, nebulaMaterial;
+      let pts = null, quality = 1, slowTime = 0, frames = 0, animationFrameId = null, clock = null, portraitCanvas = null, resizeTimer = null, particleTotal = 0;
+
+      const state = {
+        phase: 'waiting_start',
+        disintegrateStartTime: 0,
+        moonRadius: 1.55, baseMoonY: 0.42, camZ: 10, camScale: 1.18,
+        cursorTargetX: 0, cursorTargetY: 0, cursorCurrentX: 0, cursorCurrentY: 0,
+        isHoveringMoon: false, floatWeight: 1, portraitLock: 0, shake: 0,
+        hoverStrengthTarget: 0, hoverStrengthCurrent: 0,
+        hoverWorldTarget: new THREE.Vector2(0, 0), hoverWorldCurrent: new THREE.Vector2(0, 0),
+        lastSparkleTime: 0
+      };
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2(-99, -99);
+
+      /* ======================= CLEAN TEXT HELPERS ======================= */
+      function hideText(el, duration = 0.65) {
+        gsap.killTweensOf(el);
+        el.classList.remove('breathing');
+        gsap.to(el, {
+          opacity: 0, duration, ease: 'power2.out',
+          onComplete: () => { el.style.visibility = 'hidden'; }
+        });
+      }
+
+      function showText(el, targetOpacity, duration, addBreathing, requiredPhase) {
+        gsap.killTweensOf(el);
+        el.classList.remove('breathing');
+        el.style.visibility = 'visible';
+        gsap.fromTo(el, { opacity: 0 }, {
+          opacity: targetOpacity, duration, ease: 'power2.out',
+          onComplete: () => {
+            if (addBreathing && (!requiredPhase || state.phase === requiredPhase)) {
+              el.classList.add('breathing');
+            }
+          }
+        });
+      }
+
+      /* ======================= BUILD MOON ======================= */
+      function buildMoon() {
+        moonGroup = new THREE.Group();
+        scene.add(moonGroup);
+
+        const isMobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
+        const N = particleTotal = isMobile ? 40000 : 80000;
+        const R = state.moonRadius;
+        const L = new THREE.Vector3(0.62, 0.2, 0.72).normalize();
+
+        const A = n => new Float32Array(N * n);
+        const positions = A(3), startPositions = A(3), colors = A(3), sizes = A(1), alphas = A(1), delays = A(1);
+        const velocities = A(3), seeds = A(3), tPos = A(3), tCol = A(3), tAlpha = A(1);
+
+        const rand = createPRNG(31415926);
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        const frontN = N * 0.88;
+
+        for (let i = 0; i < N; i++) {
+          let nx, ny, nz;
+          if (i < frontN) {
+            const t = (i + 0.5) / frontN;
+            const z = clamp(1 - t * 1.38, -0.38, 1);
+            const rr = Math.sqrt(Math.max(0, 1 - z * z));
+            const th = golden * i + (rand() - 0.5) * 0.06;
+            nx = Math.cos(th) * rr; ny = Math.sin(th) * rr; nz = z;
+          } else {
+            const u = rand() * 2 - 1, th = rand() * Math.PI * 2, rr = Math.sqrt(Math.max(0, 1 - u * u));
+            nx = rr * Math.cos(th); ny = u; nz = rr * Math.sin(th);
+          }
+          nx += (rand() - 0.5) * 0.008; ny += (rand() - 0.5) * 0.008; nz += (rand() - 0.5) * 0.008;
+          const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+          nx *= inv; ny *= inv; nz *= inv;
+
+          const s = sampleFromMap(nx, ny, nz);
+          const NdotL = Math.max(0, nx * L.x + ny * L.y + nz * L.z);
+          const lum = clamp(s.albedo * (0.45 + 0.72 * NdotL) * (0.82 + 0.18 * Math.pow(Math.max(0, nz), 0.35)), 0.06, 1.08);
+
+          const fr = R + s.height * 0.022 * R;
+          const i3 = i * 3;
+          positions[i3] = nx * fr; positions[i3 + 1] = ny * fr; positions[i3 + 2] = nz * fr;
+
+          const spread = R * (1.2 + Math.pow(rand(), 1.35) * 3.6);
+          const sT = rand() * Math.PI * 2, sP = Math.acos(2 * rand() - 1);
+          startPositions[i3] = Math.sin(sP) * Math.cos(sT) * spread;
+          startPositions[i3 + 1] = Math.cos(sP) * spread * 0.85;
+          startPositions[i3 + 2] = Math.sin(sP) * Math.sin(sT) * spread;
+
+          const cool = s.mare;
+          colors[i3] = clamp(lum * (0.985 - cool * 0.095), 0.04, 1);
+          colors[i3 + 1] = clamp(lum * (0.972 - cool * 0.032), 0.04, 1);
+          colors[i3 + 2] = clamp(lum * (0.935 + cool * 0.075), 0.05, 1);
+
+          sizes[i] = (0.52 + Math.pow(rand(), 2.2) * 0.55) * (0.82 + 0.28 * lum);
+          alphas[i] = clamp(0.80 + lum * 0.20, 0.8, 1.0);
+          delays[i] = clamp(Math.sqrt(nx * nx + ny * ny) * 0.30 + rand() * 0.36, 0, 0.66);
+
+          const roll = rand();
+          const tx = -ny + (rand() - 0.5) * 0.5, ty = nx * 0.6 + (rand() - 0.5) * 0.6, tz = (rand() - 0.5) * 0.8;
+          let vx, vy, vz, sp;
+          if (roll < 0.26) { sp = 0.68 + rand() * 1.15; vx = (nx * 0.55 + tx * 0.45) * sp; vy = (ny * 0.55 + ty * 0.45) * sp; vz = (0.75 + rand() * 1.15) * sp; }
+          else if (roll < 0.54) { sp = 0.58 + rand() * 1.10; vx = (nx * 0.7 + tx * 0.4) * sp; vy = (ny * 0.7 + ty * 0.4) * sp; vz = -(0.65 + rand() * 1.25) * sp; }
+          else { sp = 0.48 + rand() * 1.05; vx = (nx * 0.65 + tx * 0.75) * sp; vy = (ny * 0.65 + ty * 0.75) * sp; vz = (nz * 0.55 + tz * 0.55) * sp; }
+          velocities[i3] = vx; velocities[i3 + 1] = vy; velocities[i3 + 2] = vz;
+          seeds[i3] = rand(); seeds[i3 + 1] = rand(); seeds[i3 + 2] = rand();
+        }
+
+        moonGeometry = new THREE.BufferGeometry();
+        const set = (n, arr, k) => moonGeometry.setAttribute(n, new THREE.BufferAttribute(arr, k));
+        set('position', positions, 3); set('aStartPos', startPositions, 3); set('aColor', colors, 3);
+        set('aSize', sizes, 1); set('aAlpha', alphas, 1); set('aAppearDelay', delays, 1);
+        set('aVelocity', velocities, 3); set('aSeed', seeds, 3);
+        set('aTargetPos', tPos, 3); set('aTargetColor', tCol, 3); set('aTargetAlpha', tAlpha, 1);
+
+        moonMaterial = new THREE.ShaderMaterial({
+          vertexShader: moonVS, fragmentShader: moonFS,
+          uniforms: {
+            uTime: { value: 0 }, uFormation: { value: 0 }, uDetailReveal: { value: 0 },
+            uRealMoonOpacity: { value: 0 },
+            uPulseProgress: { value: -0.25 }, uPulseOrigin: { value: new THREE.Vector3(0, 0, R) },
+            uClickOrigin: { value: new THREE.Vector3(0, 0, 0) },
+            uDisintegrateTime: { value: 0 }, uMorphToPortrait: { value: 0 }, uColorReveal: { value: 0 },
+            uColorOrigin: { value: new THREE.Vector2(0, 0) },
+            uHoverPos: { value: new THREE.Vector2(0, 0) }, uHoverStrength: { value: 0 },
+            uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+            uSizeScale: { value: 28 }, uMoonRadius: { value: R }, uPortraitPx: { value: 4 }, uPortraitR: { value: 3 },
+            uRipples: { value: [new THREE.Vector4(0, 0, -100, 0), new THREE.Vector4(0, 0, -100, 0), new THREE.Vector4(0, 0, -100, 0)] }
+          },
+          transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending
+        });
+        pts = new THREE.Points(moonGeometry, moonMaterial);
+        pts.frustumCulled = false;
+        moonGroup.add(pts);
+
+        realMoonMaterial = new THREE.ShaderMaterial({
+          vertexShader: realMoonVS, fragmentShader: realMoonFS,
+          uniforms: {
+            uAlbedoMap: { value: lunarMap.albedoTex },
+            uNormalMap: { value: lunarMap.normalTex },
+            uOpacity: { value: 0 },
+            uDissolve: { value: 0 },
+            uMoonRadius: { value: R },
+            uHoverGlow: { value: 0 },
+            uDissolveOrigin: { value: new THREE.Vector3(0, 0, R) },
+            uLightDir: { value: L }
+          },
+          transparent: true, depthWrite: true
+        });
+        realMoonSphere = new THREE.Mesh(new THREE.SphereGeometry(R * 0.992, 72, 48), realMoonMaterial);
+        realMoonSphere.renderOrder = -1;
+        moonGroup.add(realMoonSphere);
+
+        haloMaterial = new THREE.ShaderMaterial({
+          vertexShader: haloVS, fragmentShader: haloFS,
+          uniforms: { uOpacity: { value: 0 }, uPulse: { value: 0 }, uTime: { value: 0 } },
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(R * 4.2, R * 4.2), haloMaterial);
+        haloMesh.position.z = -R * 0.25; haloMesh.renderOrder = -2;
+        moonGroup.add(haloMesh);
+
+        hitSphere = new THREE.Mesh(new THREE.SphereGeometry(R * 1.08, 24, 24), new THREE.MeshBasicMaterial({ visible: false }));
+        moonGroup.add(hitSphere);
+
+        loadPortraitData();
+      }
+
+      /* ======================= FULL-SCREEN DOT PORTRAIT ======================= */
+      function populatePortraitBuffers(src) {
+        if (!moonGeometry || !src) return;
+        const w = src.width, h = src.height;
+        const data = src.getContext('2d').getImageData(0, 0, w, h).data;
+        const N = particleTotal;
+
+        const vw = window.innerWidth, vh = window.innerHeight, viewAspect = vw / vh;
+        const fov = THREE.MathUtils.degToRad(camera.fov);
+        const worldH = 2 * Math.tan(fov / 2) * state.camZ * 1.10;
+        const worldW = worldH * viewAspect;
+
+        const imgAspect = w / h;
+        let su = 1, sv = 1;
+        if (viewAspect > imgAspect) sv = imgAspect / viewAspect; else su = viewAspect / imgAspect;
+        const cu = clamp(PHOTO_CONFIG.focusX, su / 2, 1 - su / 2);
+        const cv = clamp(PHOTO_CONFIG.focusY, sv / 2, 1 - sv / 2);
+
+        const cols = Math.max(1, Math.round(Math.sqrt(N * viewAspect)));
+        const rows = Math.ceil(N / cols);
+        const cells = cols * rows;
+
+        const rand = createPRNG(8082026);
+        const order = new Uint32Array(N);
+        for (let i = 0; i < N; i++) order[i] = i;
+        for (let i = N - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+
+        const pA = moonGeometry.getAttribute('aTargetPos'), cA = moonGeometry.getAttribute('aTargetColor'), aA = moonGeometry.getAttribute('aTargetAlpha');
+
+        for (let idx = 0; idx < N; idx++) {
+          const cell = Math.floor(idx * cells / N);
+          const gx = cell % cols, gy = Math.floor(cell / cols);
+          const u = clamp((gx + 0.5 + (rand() - 0.5) * 0.7) / cols, 0, 1);
+          const v = clamp((gy + 0.5 + (rand() - 0.5) * 0.7) / rows, 0, 1);
+
+          const iu = cu + (u - 0.5) * su, iv = cv + (v - 0.5) * sv;
+          const px = Math.min(w - 1, Math.max(0, Math.floor(iu * w)));
+          const py = Math.min(h - 1, Math.max(0, Math.floor(iv * h)));
+          const o = (py * w + px) * 4;
+          const r = data[o] / 255, g = data[o + 1] / 255, b = data[o + 2] / 255;
+
+          const p = order[idx], p3 = p * 3;
+          pA.array[p3] = (u - 0.5) * worldW;
+          pA.array[p3 + 1] = (0.5 - v) * worldH;
+          const ddx = (u - 0.5) * 2, ddy = (v - 0.5) * 2;
+          const centre = 1 - clamp(Math.hypot(ddx * 0.9, ddy) * 0.8, 0, 1);
+          pA.array[p3 + 2] = (centre - 0.5) * PHOTO_CONFIG.depth;
+          cA.array[p3] = clamp(Math.pow(r, 0.92) * 1.06, 0.02, 1);
+          cA.array[p3 + 1] = clamp(Math.pow(g, 0.92) * 1.06, 0.02, 1);
+          cA.array[p3 + 2] = clamp(Math.pow(b, 0.92) * 1.06, 0.02, 1);
+          aA.array[p] = 1.0;
+        }
+        pA.needsUpdate = cA.needsUpdate = aA.needsUpdate = true;
+
+        moonMaterial.uniforms.uPortraitPx.value = (vw / cols) * 1.5;
+        moonMaterial.uniforms.uPortraitR.value = Math.hypot(worldW, worldH) * 0.5;
+      }
+
+      function fallbackCanvas() {
+        const c = document.createElement('canvas'); c.width = 480; c.height = 640;
+        const x = c.getContext('2d');
+        const bg = x.createRadialGradient(240, 260, 30, 240, 300, 340);
+        bg.addColorStop(0, '#3b2442'); bg.addColorStop(0.6, '#1a1228'); bg.addColorStop(1, '#05060b');
+        x.fillStyle = bg; x.fillRect(0, 0, 480, 640);
+        const hl = x.createRadialGradient(240, 240, 20, 240, 260, 200);
+        hl.addColorStop(0, '#ffcfdf'); hl.addColorStop(0.45, '#e87ca0'); hl.addColorStop(1, 'rgba(232,124,160,0)');
+        x.fillStyle = hl; x.beginPath(); x.arc(240, 260, 200, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#ffe5dc'; x.beginPath(); x.arc(240, 230, 70, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#f29cb8'; x.beginPath(); x.ellipse(240, 430, 130, 110, 0, Math.PI, Math.PI * 2); x.fill();
+        return c;
+      }
+
+      function loadPortraitData() {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          try {
+            const maxDim = 1800;
+            const k = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.naturalWidth * k));
+            c.height = Math.max(1, Math.round(img.naturalHeight * k));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            c.getContext('2d').getImageData(0, 0, 1, 1);
+            portraitCanvas = c;
+          } catch (err) {
+            console.warn('Could not read photo pixels (use Live Server / localhost, not file://):', err);
+            portraitCanvas = fallbackCanvas();
+          }
+          populatePortraitBuffers(portraitCanvas);
+        };
+        img.onerror = function () {
+          console.info('Photo not found at "' + PHOTO_CONFIG.imagePath + '". Using placeholder.');
+          portraitCanvas = fallbackCanvas();
+          populatePortraitBuffers(portraitCanvas);
+        };
+        img.src = PHOTO_CONFIG.imagePath;
+      }
+
+      /* ======================= SKY: NEBULA + STARS + METEORS ======================= */
+      function buildNebula() {
+        nebulaMaterial = new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 }, uFade: { value: 1 } },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `
+            uniform float uTime, uFade; varying vec2 vUv;
+            float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+              return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+            float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i = 0; i < 4; i++){ v += a*n(p); p *= 2.03; a *= 0.5; } return v; }
+            void main(){
+              vec2 p = (vUv - 0.5) * vec2(1.9, 1.0);
+              float d = p.y - p.x * 0.42 + 0.04;
+              float band = exp(-d * d * 9.0);
+              float cloud = fbm(p * 3.2 + vec2(uTime * 0.004, 0.0));
+              float dust = fbm(p * 7.0 - 4.0);
+              float body = band * smoothstep(0.30, 0.85, cloud);
+              float lanes = smoothstep(0.45, 0.70, dust) * 0.55;
+              vec3 col = mix(vec3(0.10, 0.14, 0.30), vec3(0.42, 0.32, 0.55), cloud) * (body * (1.0 - lanes) + band * band * 0.18);
+              float q = length(p - vec2(-0.55, -0.25)) * 1.6;
+              col += vec3(0.30, 0.12, 0.22) * smoothstep(0.55, 0.9, fbm(p * 2.0 + 9.0)) * 0.12 * exp(-q * q);
+              gl_FragColor = vec4(col * 0.9, uFade);
+            }`,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        // render the expensive noise into a texture once, then just draw that
+        const rt = new THREE.WebGLRenderTarget(1024, 540, { depthBuffer: false });
+        const bakeScene = new THREE.Scene();
+        const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), nebulaMaterial);
+        nebulaMaterial.vertexShader = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+        nebulaMaterial.blending = THREE.NoBlending;
+        bakeScene.add(quad);
+        renderer.setRenderTarget(rt);
+        renderer.render(bakeScene, camera);
+        renderer.setRenderTarget(null);
+        quad.geometry.dispose(); nebulaMaterial.dispose();
+
+        nebulaMaterial = new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(140, 80), nebulaMaterial);
+        mesh.position.z = -40; mesh.renderOrder = -5;
+        scene.add(mesh);
+      }
+
+      const meteors = [];
+      function buildMeteors() {
+        for (let i = 0; i < 3; i++) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.9, 0.95, 1]), 3));
+          const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+          const line = new THREE.Line(g, mat);
+          line.frustumCulled = false;
+          scene.add(line);
+          meteors.push({ line, mat, active: false, age: 0, life: 0.9, next: 3 + i * 4 + Math.random() * 5, sx: 0, sy: 0 });
+        }
+      }
+      function updateMeteors(t, dt) {
+        const dirX = -0.88, dirY = -0.47, speed = 24, len = 5;
+        meteors.forEach(m => {
+          if (!m.active) {
+            if (t > m.next && state.portraitLock < 0.2) {
+              m.active = true; m.age = 0; m.life = 0.7 + Math.random() * 0.5;
+              m.sx = 2 + Math.random() * 20; m.sy = 5 + Math.random() * 6;
+            }
+            return;
+          }
+          m.age += dt;
+          const k = m.age / m.life;
+          if (k >= 1) { m.active = false; m.mat.opacity = 0; m.next = t + 5 + Math.random() * 9; return; }
+          const hx = m.sx + dirX * speed * m.age, hy = m.sy + dirY * speed * m.age;
+          const a = m.line.geometry.attributes.position.array;
+          a[0] = hx - dirX * len; a[1] = hy - dirY * len; a[2] = -20;
+          a[3] = hx; a[4] = hy; a[5] = -20;
+          m.line.geometry.attributes.position.needsUpdate = true;
+          m.mat.opacity = Math.sin(k * Math.PI);
+        });
+      }
+
+      function buildStars() {
+        const n = 950;
+        const pos = new Float32Array(n * 3), sz = new Float32Array(n), ph = new Float32Array(n), br = new Float32Array(n), tint = new Float32Array(n * 3);
+        const rand = createPRNG(774123);
+        for (let i = 0; i < n; i++) {
+          const d = 26 + rand() * 32, th = rand() * Math.PI * 2, p = Math.acos(2 * rand() - 1), i3 = i * 3;
+          pos[i3] = d * Math.sin(p) * Math.cos(th); pos[i3 + 1] = d * Math.cos(p); pos[i3 + 2] = -Math.abs(d * Math.sin(p) * Math.sin(th)) - 8;
+          sz[i] = 1 + Math.pow(rand(), 3.2) * 2.2; ph[i] = rand() * 10; br[i] = 0.08 + Math.pow(rand(), 2.2) * 0.34;
+          const t = rand();
+          if (t < 0.35) { tint[i3] = 0.78; tint[i3 + 1] = 0.86; tint[i3 + 2] = 1; }
+          else if (t < 0.8) { tint[i3] = 0.90; tint[i3 + 1] = 0.92; tint[i3 + 2] = 0.96; }
+          else { tint[i3] = 0.98; tint[i3 + 1] = 0.93; tint[i3 + 2] = 0.85; }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+        g.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
+        g.setAttribute('aBrightness', new THREE.BufferAttribute(br, 1));
+        g.setAttribute('aTint', new THREE.BufferAttribute(tint, 3));
+        starMaterial = new THREE.ShaderMaterial({
+          vertexShader: starVS, fragmentShader: starFS,
+          uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }, uFade: { value: 1 } },
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        starPoints = new THREE.Points(g, starMaterial);
+        scene.add(starPoints);
+      }
+
+      /* ======================= LAYOUT ======================= */
+      function updateLayout() {
+        if (!camera || !renderer) return;
+        const width = window.innerWidth, height = window.innerHeight, aspect = width / Math.max(1, height);
+        camera.aspect = aspect; camera.updateProjectionMatrix();
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+        renderer.setPixelRatio(dpr); renderer.setSize(width, height);
+        if (moonMaterial) moonMaterial.uniforms.uPixelRatio.value = dpr;
+        if (starMaterial) starMaterial.uniforms.uPixelRatio.value = dpr;
+
+        const frac = aspect < 0.75 ? 0.36 : 0.40;
+        const fov = THREE.MathUtils.degToRad(camera.fov);
+        const visH = (state.moonRadius * 2) / frac;
+        let camZ = visH / (2 * Math.tan(fov / 2));
+        const visW = visH * aspect, maxW = state.moonRadius * 2 / 0.72;
+        if (visW < maxW) camZ *= maxW / visW;
+        state.camZ = camZ;
+        camera.position.z = camZ * state.camScale;
+
+        const actualH = 2 * Math.tan(fov / 2) * camZ;
+        state.baseMoonY = actualH * 0.068;
+        if (moonMaterial) moonMaterial.uniforms.uSizeScale.value = clamp(Math.min(width, height) * 0.036, 18, 32);
+
+        const bottomFrac = 0.5 - (state.baseMoonY - state.moonRadius) / actualH;
+        instructionEl.style.top = clamp(bottomFrac * 100 + 8.5, 67, 83).toFixed(1) + '%';
+      }
+
+      function onResize() {
+        updateLayout();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { if (portraitCanvas) populatePortraitBuffers(portraitCanvas); }, 150);
+      }
+
+      function screenToLocalPlane(ndc) {
+        raycaster.setFromCamera(ndc, camera);
+        const o = raycaster.ray.origin, d = raycaster.ray.direction;
+        const tt = -o.z / d.z;
+        return moonGroup.worldToLocal(new THREE.Vector3(o.x + d.x * tt, o.y + d.y * tt, 0));
+      }
+
+      /* ======================= TIMELINES ======================= */
+      function showStartPrompt() {
+        document.body.style.cursor = 'pointer';
+        showText(startTextEl, 0.78, 1.4, true, 'waiting_start');
+      }
+
+      function startMoonFormation(clickLocalPos) {
+        if (state.phase !== 'waiting_start') return;
+        state.phase = 'forming';
+        document.body.style.cursor = 'default';
+
+        soundToggleEl.classList.add('visible');
+        AudioEngine.playStartBloom();
+
+        hideText(startTextEl, 0.55);
+        moonMaterial.uniforms.uClickOrigin.value.copy(clickLocalPos);
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            state.phase = 'moon_ready';
+            pts.visible = false; // solid moon covers them; no need to draw
+            AudioEngine.playMoonReady();
+            showText(instructionEl, 0.75, 1.4, true, 'moon_ready');
+          }
+        });
+
+        tl.to(moonMaterial.uniforms.uFormation, { value: 1, duration: 5.2, ease: 'power2.inOut' }, 0.1);
+        tl.to(state, { camScale: 1, duration: 5.8, ease: 'power2.out' }, 0.1);
+        tl.to(moonMaterial.uniforms.uDetailReveal, { value: 1, duration: 2.8, ease: 'power2.out' }, 2.1);
+        tl.to(realMoonMaterial.uniforms.uOpacity, { value: 1, duration: 2.4, ease: 'power2.inOut' }, 2.7);
+        tl.to(moonMaterial.uniforms.uRealMoonOpacity, { value: 1, duration: 2.4, ease: 'power2.inOut' }, 2.7);
+        tl.to(haloMaterial.uniforms.uOpacity, { value: 0.3, duration: 3.0, ease: 'power2.out' }, 2.8);
+        tl.to(nebulaMaterial, { opacity: 1, duration: 4.5, ease: 'power2.out' }, 1.2);
+      }
+
+      function triggerMoonDisintegration(localPoint) {
+        if (state.phase !== 'moon_ready') return;
+        state.phase = 'morphing';
+        pts.visible = true;
+        document.body.style.cursor = 'default';
+
+        AudioEngine.playMoonDisintegrate();
+        hideText(instructionEl, 0.55);
+        gsap.to(state, { floatWeight: 0, duration: 0.65, ease: 'power2.out' });
+
+        moonMaterial.uniforms.uPulseOrigin.value.copy(localPoint);
+        realMoonMaterial.uniforms.uDissolveOrigin.value.copy(localPoint);
+
+        const tl = gsap.timeline();
+        tl.fromTo(state, { shake: 1 }, { shake: 0, duration: 1.15, ease: 'power3.out' }, 0.08);
+        tl.to(haloMaterial.uniforms.uPulse, { value: 1.35, duration: 0.45, ease: 'power2.out' }, 0.08);
+        tl.to(haloMaterial.uniforms.uPulse, { value: 0.25, duration: 1.6, ease: 'power2.inOut' }, 0.6);
+        tl.to(moonMaterial.uniforms.uPulseProgress, { value: 1.45, duration: 1.75, ease: 'power2.inOut' }, 0.1);
+
+        tl.to(moonMaterial.uniforms.uRealMoonOpacity, { value: 0, duration: 0.55, ease: 'power2.out' }, 0.28);
+        tl.to(realMoonMaterial.uniforms.uDissolve, {
+          value: 1.15, duration: 1.7, ease: 'power2.inOut',
+          onComplete: () => { realMoonSphere.visible = false; }
+        }, 0.35);
+        tl.call(() => { state.disintegrateStartTime = clock.getElapsedTime(); }, null, 0.42);
+        tl.to(haloMaterial.uniforms.uOpacity, { value: 0, duration: 2.5, ease: 'power2.inOut' }, 0.75);
+
+        tl.to(moonMaterial.uniforms.uMorphToPortrait, { value: 1, duration: 4.5, ease: 'power2.inOut' }, 3.4);
+        tl.to(state, { portraitLock: 1, duration: 3.6, ease: 'power2.inOut' }, 3.4);
+        tl.to(starMaterial.uniforms.uFade, { value: 0.0, duration: 3.0, ease: 'power1.inOut' }, 4.2);
+        tl.to(nebulaMaterial, { opacity: 0, duration: 3.0, ease: 'power1.inOut' }, 4.2);
+        tl.to(state, { camScale: 0.975, duration: 9, ease: 'sine.inOut' }, 4.0);
+
+        tl.call(() => {
+          state.phase = 'waiting_color';
+          AudioEngine.playPortraitReady();
+          document.body.style.cursor = 'pointer';
+          colorPromptEl.textContent = PHOTO_CONFIG.artistPromptText;
+          gsap.killTweensOf(colorPromptEl);
+          colorPromptEl.classList.remove('breathing');
+          colorPromptEl.style.visibility = 'visible';
+          gsap.fromTo(colorPromptEl, { opacity: 0, y: 12 }, {
+            opacity: 0.96, y: 0, duration: 1.3, ease: 'power2.out',
+            onComplete: () => { if (state.phase === 'waiting_color') colorPromptEl.classList.add('breathing'); }
+          });
+        }, null, 8.1);
+      }
+
+      function triggerArtistColorReveal(localPoint) {
+        if (state.phase !== 'waiting_color') return;
+        state.phase = 'coloring';
+        document.body.style.cursor = 'default';
+
+        AudioEngine.playColorReveal();
+        hideText(colorPromptEl, 0.65);
+        moonMaterial.uniforms.uColorOrigin.value.set(localPoint.x, localPoint.y);
+
+        const tl = gsap.timeline();
+        tl.to(moonMaterial.uniforms.uColorReveal, { value: 1, duration: 4.8, ease: 'power1.inOut' });
+
+        tl.call(() => {
+          state.phase = 'cooldown_next';
+          realMoonTitleEl.textContent = PHOTO_CONFIG.realMoonTitleText;
+          gsap.killTweensOf(realMoonTitleEl);
+          realMoonTitleEl.style.visibility = 'visible';
+          gsap.fromTo(realMoonTitleEl, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 1.5, ease: 'power2.out' });
+        }, null, '+=0.35');
+
+        tl.call(() => {
+          state.phase = 'ready_next';
+          document.body.style.cursor = 'pointer';
+          colorPromptEl.textContent = PHOTO_CONFIG.nextPagePromptText;
+          gsap.killTweensOf(colorPromptEl);
+          colorPromptEl.classList.remove('breathing');
+          colorPromptEl.style.visibility = 'visible';
+          gsap.fromTo(colorPromptEl, { opacity: 0, y: 10 }, {
+            opacity: 0.92, y: 0, duration: 1.3, ease: 'power2.out',
+            onComplete: () => { if (state.phase === 'ready_next') colorPromptEl.classList.add('breathing'); }
+          });
+        }, null, '+=2.4');
+      }
+
+      function goToNextPage() {
+        if (state.phase !== 'ready_next') return;
+        state.phase = 'leaving';
+        document.body.style.cursor = 'default';
+        AudioEngine.playTransitionOut();
+        hideText(colorPromptEl, 0.6);
+        hideText(realMoonTitleEl, 0.6);
+        gsap.to(fadeCurtainEl, {
+          opacity: 1, duration: 1.25, ease: 'power2.inOut',
+          onComplete: () => {
+            if (PHOTO_CONFIG.nextPageUrl) {
+              window.location.href = PHOTO_CONFIG.nextPageUrl;
+            }
+          }
+        });
+      }
+
+      /* ======================= INTERACTION & CUTE HOVER ======================= */
+      function spawnHoverSparkle(x, y) {
+        const now = performance.now();
+        if (now - state.lastSparkleTime < 140) return;
+        state.lastSparkleTime = now;
+
+        const glyphs = ['✦', '✧', '⋆', '♡'];
+        const el = document.createElement('div');
+        el.className = 'hover-sparkle';
+        el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        const ox = (Math.random() - 0.5) * 26, oy = (Math.random() - 0.5) * 26;
+        el.style.left = (x + ox) + 'px';
+        el.style.top = (y + oy) + 'px';
+        el.style.fontSize = (9 + Math.random() * 8) + 'px';
+        document.body.appendChild(el);
+
+        gsap.fromTo(el,
+          { opacity: 0, scale: 0.4, y: 0 },
+          {
+            opacity: 0.85, scale: 1.1, y: -22 - Math.random() * 18, x: (Math.random() - 0.5) * 18,
+            duration: 0.85 + Math.random() * 0.45, ease: 'power2.out',
+            onComplete: () => {
+              gsap.to(el, { opacity: 0, scale: 0.3, duration: 0.4, onComplete: () => el.remove() });
+            }
+          }
+        );
+      }
+
+      function updatePointer(x, y) {
+        const nx = (x / window.innerWidth) * 2 - 1, ny = -(y / window.innerHeight) * 2 + 1;
+        pointerNDC.set(nx, ny);
+        state.cursorTargetX = clamp(nx, -1, 1); state.cursorTargetY = clamp(ny, -1, 1);
+      }
+
+      function onPointerMove(e) {
+        updatePointer(e.clientX, e.clientY);
+
+        if (state.phase === 'moon_ready') {
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hov = raycaster.intersectObject(hitSphere, false).length > 0;
+          if (hov !== state.isHoveringMoon) {
+            state.isHoveringMoon = hov;
+            document.body.style.cursor = hov ? 'pointer' : 'default';
+            gsap.to(realMoonMaterial.uniforms.uHoverGlow, { value: hov ? 1 : 0, duration: 0.45, ease: 'power2.out' });
+            if (hov) AudioEngine.playMoonHover();
+          }
+        } else if (state.portraitLock > 0.6) {
+          const lp = screenToLocalPlane(pointerNDC);
+          state.hoverWorldTarget.set(lp.x, lp.y);
+          state.hoverStrengthTarget = 1;
+          spawnHoverSparkle(e.clientX, e.clientY);
+        }
+      }
+
+      function onPointerLeave() {
+        state.cursorTargetX = 0; state.cursorTargetY = 0;
+        state.isHoveringMoon = false;
+        state.hoverStrengthTarget = 0;
+        if (realMoonMaterial) gsap.to(realMoonMaterial.uniforms.uHoverGlow, { value: 0, duration: 0.4 });
+        if (state.phase === 'moon_ready') document.body.style.cursor = 'default';
+      }
+
+      let ripSlot = 0;
+      function spawnRipple(x, y, cute) {
+        const maxD = Math.max(window.innerWidth, window.innerHeight) * 1.45;
+        for (let i = 0; i < 2; i++) {
+          const el = document.createElement('div');
+          el.className = cute ? 'ripple-ring cute' : 'ripple-ring';
+          el.style.left = x + 'px'; el.style.top = y + 'px';
+          document.body.appendChild(el);
+          const size = maxD * (0.52 - i * 0.12);
+          gsap.fromTo(el, { xPercent: -50, yPercent: -50, scale: 0.05, opacity: 0.9 },
+            { scale: size / 160, opacity: 0, duration: 1.9 + i * 0.35, delay: i * 0.14, ease: 'power2.out', onComplete: () => el.remove() });
+        }
+        if (state.portraitLock > 0.5 && moonMaterial) {
+          const lp = screenToLocalPlane(pointerNDC);
+          moonMaterial.uniforms.uRipples.value[ripSlot++ % 3].set(lp.x, lp.y, clock.getElapsedTime(), 1);
+        }
+      }
+
+      function onPointerDown(e) {
+        if (e.target.closest('#sound-toggle')) return;
+
+        updatePointer(e.clientX, e.clientY);
+        const isPortrait = state.portraitLock > 0.5;
+        spawnRipple(e.clientX, e.clientY, isPortrait);
+
+        if (state.phase === 'waiting_start') {
+          const lp = screenToLocalPlane(pointerNDC);
+          startMoonFormation(lp);
+          return;
+        }
+        if (state.phase === 'moon_ready') {
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObject(hitSphere, false);
+          if (hits.length) {
+            triggerMoonDisintegration(moonGroup.worldToLocal(hits[0].point.clone()));
+          } else {
+            AudioEngine.playRippleChime();
+          }
+          return;
+        }
+        if (state.phase === 'waiting_color') {
+          const lp = screenToLocalPlane(pointerNDC);
+          triggerArtistColorReveal(lp);
+          return;
+        }
+        if (state.phase === 'ready_next') {
+          goToNextPage();
+          return;
+        }
+        AudioEngine.playRippleChime();
+      }
+
+      /* ======================= RENDER LOOP ======================= */
+      function animate() {
+        animationFrameId = requestAnimationFrame(animate);
+        const raw = clock.getDelta(), delta = Math.min(raw, 0.05), t = clock.elapsedTime;
+
+        // auto quality: if frames stay slow, lower the render resolution
+        if (raw < 0.25) { slowTime += raw; frames++; }
+        if (frames >= 90) {
+          if (slowTime / frames > 0.024 && quality > 0.65) { quality -= 0.15; updateLayout(); }
+          slowTime = 0; frames = 0;
+        }
+
+        moonMaterial.uniforms.uTime.value = t;
+        starMaterial.uniforms.uTime.value = t;
+        updateMeteors(t, delta);
+        haloMaterial.uniforms.uTime.value = t;
+
+        if (state.disintegrateStartTime > 0) {
+          moonMaterial.uniforms.uDisintegrateTime.value = Math.max(0, t - state.disintegrateStartTime);
+        }
+
+        const k = 1 - Math.exp(-2.8 * delta);
+        state.cursorCurrentX += (state.cursorTargetX - state.cursorCurrentX) * k;
+        state.cursorCurrentY += (state.cursorTargetY - state.cursorCurrentY) * k;
+
+        const hk = 1 - Math.exp(-7.5 * delta);
+        state.hoverWorldCurrent.lerp(state.hoverWorldTarget, hk);
+        state.hoverStrengthCurrent += (state.hoverStrengthTarget - state.hoverStrengthCurrent) * (1 - Math.exp(-4.0 * delta));
+        moonMaterial.uniforms.uHoverPos.value.copy(state.hoverWorldCurrent);
+        moonMaterial.uniforms.uHoverStrength.value = state.hoverStrengthCurrent;
+
+        const lock = state.portraitLock, free = 1 - lock;
+        const fW = state.floatWeight;
+        const floatY = Math.sin(t * 0.58) * 0.055 * fW, floatX = Math.cos(t * 0.37) * 0.028 * fW;
+        const follow = state.phase === 'morphing' ? 0.10 : 0.24;
+        moonGroup.position.x = (floatX + state.cursorCurrentX * follow) * free;
+        moonGroup.position.y = (state.baseMoonY + floatY + state.cursorCurrentY * follow * 0.85) * free;
+
+        const rot = state.phase === 'morphing' ? 0.05 : 0.16;
+        moonGroup.rotation.y = (state.cursorCurrentX * rot + Math.sin(t * 0.22) * 0.025 * fW) * free
+          + (state.cursorCurrentX * 0.085 + Math.sin(t * 0.4) * 0.03) * lock;
+        moonGroup.rotation.x = (-state.cursorCurrentY * rot * 0.78 + Math.cos(t * 0.19) * 0.015 * fW) * free
+          - (state.cursorCurrentY * 0.055 + Math.cos(t * 0.33) * 0.018) * lock;
+
+        camera.position.z = state.camZ * state.camScale;
+        camera.position.x = Math.sin(t * 38) * 0.012 * state.shake;
+        camera.position.y = Math.cos(t * 43) * 0.012 * state.shake;
+
+        starPoints.rotation.y = -state.cursorCurrentX * 0.028 + t * 0.0025;
+        starPoints.rotation.x = state.cursorCurrentY * 0.022;
+        haloMesh.quaternion.copy(moonGroup.quaternion).invert();
+
+        renderer.render(scene, camera);
+      }
+
+      function cleanup() {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerleave', onPointerLeave);
+        window.removeEventListener('pointerdown', onPointerDown);
+        if (scene) scene.traverse(o => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+        });
+        if (renderer) renderer.dispose();
+      }
+
+      /* ======================= INIT ======================= */
+      function init() {
+        try {
+          if (typeof THREE === 'undefined' || typeof gsap === 'undefined') throw new Error('Required libraries failed to load.');
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x020307);
+          camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+          camera.position.set(0, 0, 10);
+          renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5, alpha: false, powerPreference: 'high-performance' });
+          renderer.setClearColor(0x020307, 1);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          container.appendChild(renderer.domElement);
+          clock = new THREE.Clock();
+
+          buildStars();
+          buildNebula();
+          buildMeteors();
+          updateLayout();
+          loadLunarMap(map => {
+          try {
+          lunarMap = map;
+          buildMoon();
+          updateLayout();
+
+          soundToggleEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isMuted = AudioEngine.toggleMute();
+            iconSoundOn.style.display = isMuted ? 'none' : 'block';
+            iconSoundOff.style.display = isMuted ? 'block' : 'none';
+          });
+
+          window.addEventListener('resize', onResize, { passive: true });
+          window.addEventListener('pointermove', onPointerMove, { passive: true });
+          window.addEventListener('pointerleave', onPointerLeave, { passive: true });
+          window.addEventListener('pointerdown', onPointerDown, { passive: true });
+          window.addEventListener('beforeunload', cleanup);
+
+          animate();
+          showStartPrompt();
+          } catch (err) { showFallback(err); }
+          });
+        } catch (err) { showFallback(err); }
+      }
+
+      function showFallback(err) {
+        console.error('WebGL Scene Initialization Error:', err);
+        fallbackEl.style.display = 'flex';
+        startTextEl.style.display = 'none';
+        instructionEl.style.display = 'none';
+      }
+
+      window.onload = () => setTimeout(init, 30);
+    })();
+  </script>
+</body>
+</html>
